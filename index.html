@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>UFFICIO DIGITALE AI - Test voce</title>
+</head>
+<body style="font-family:Arial;text-align:center;padding:40px">
+
+  <h1>UFFICIO DIGITALE AI</h1>
+  <h2>🎙️ Test microfono</h2>
+
+  <button onclick="testMicrofono()"
+    style="padding:15px 25px;font-size:18px">
+    Attiva microfono
+  </button>
+
+  <p id="stato">In attesa del test...</p>
+
+  <script>
+    async function testMicrofono() {
+      const stato = document.getElementById("stato");
+
+      try {
+        const stream =
+          await navigator.mediaDevices.getUserMedia({
+            audio: true
+          });
+
+        stato.textContent =
+          "✅ Microfono autorizzato e funzionante!";
+
+        stream.getTracks().forEach(track => track.stop());
+
+      } catch (errore) {
+        stato.textContent =
+          "❌ Errore microfono: " + errore.name;
+      }
+    }
+  </script>
+
+</body>
+</html>
