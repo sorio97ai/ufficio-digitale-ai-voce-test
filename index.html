@@ -2,42 +2,113 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UFFICIO DIGITALE AI - Test voce</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 40px;
+      background: #f3f5f9;
+      color: #17243b;
+    }
+    button {
+      padding: 15px 25px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 8px;
+    }
+    #start { background: #2563eb; color: white; }
+    #stop { background: #dc2626; color: white; }
+    #result {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 20px auto;
+      max-width: 600px;
+      min-height: 60px;
+    }
+  </style>
 </head>
-<body style="font-family:Arial;text-align:center;padding:40px">
+<body>
 
   <h1>UFFICIO DIGITALE AI</h1>
-  <h2>🎙️ Test microfono</h2>
+  <h2>🎙️ Test conversazione vocale</h2>
 
-  <button onclick="testMicrofono()"
-    style="padding:15px 25px;font-size:18px">
-    Attiva microfono
-  </button>
+  <button id="start">🎤 Parla</button>
+  <button id="stop">⏹️ Interrompi</button>
 
-  <p id="stato">In attesa del test...</p>
+  <p id="status">Pronto per il test.</p>
+
+  <div id="result">Le tue parole appariranno qui.</div>
 
   <script>
-    async function testMicrofono() {
-      const stato = document.getElementById("stato");
+    const Recognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+
+    let recognition = null;
+
+    document.getElementById("start").onclick = function() {
+      if (!Recognition) {
+        status.textContent =
+          "Riconoscimento vocale non supportato.";
+        return;
+      }
+
+      if (recognition) return;
+
+      window.speechSynthesis.cancel();
+
+      recognition = new Recognition();
+      recognition.lang = "it-IT";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = function() {
+        status.textContent = "🎙️ Ti ascolto...";
+      };
+
+      recognition.onresult = function(event) {
+        const words = event.results[0][0].transcript;
+        result.textContent = "Hai detto: " + words;
+
+        const reply = new SpeechSynthesisUtterance(
+          "Ho ricevuto il tuo messaggio. Hai detto: " + words
+        );
+        reply.lang = "it-IT";
+        window.speechSynthesis.speak(reply);
+      };
+
+      recognition.onerror = function(event) {
+        status.textContent = "Errore: " + event.error;
+      };
+
+      recognition.onend = function() {
+        recognition = null;
+        if (status.textContent === "🎙️ Ti ascolto...") {
+          status.textContent = "Ascolto terminato.";
+        }
+      };
 
       try {
-        const stream =
-          await navigator.mediaDevices.getUserMedia({
-            audio: true
-          });
-
-        stato.textContent =
-          "✅ Microfono autorizzato e funzionante!";
-
-        stream.getTracks().forEach(track => track.stop());
-
-      } catch (errore) {
-        stato.textContent =
-          "❌ Errore microfono: " + errore.name;
+        recognition.start();
+      } catch (error) {
+        recognition = null;
+        status.textContent = "Errore: " + error.name;
       }
-    }
+    };
+
+    document.getElementById("stop").onclick = function() {
+      if (recognition) recognition.abort();
+      window.speechSynthesis.cancel();
+      status.textContent = "⏹️ Interrotto.";
+    };
   </script>
 
 </body>
