@@ -1,115 +1,28 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UFFICIO DIGITALE AI - Test voce</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 40px;
-      background: #f3f5f9;
-      color: #17243b;
-    }
-    button {
-      padding: 15px 25px;
-      font-size: 18px;
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-      margin: 8px;
-    }
-    #start { background: #2563eb; color: white; }
-    #stop { background: #dc2626; color: white; }
-    #result {
-      background: white;
-      padding: 20px;
-      border-radius: 12px;
-      margin: 20px auto;
-      max-width: 600px;
-      min-height: 60px;
-    }
-  </style>
-</head>
-<body>
-
-  <h1>UFFICIO DIGITALE AI</h1>
-  <h2>🎙️ Test conversazione vocale</h2>
-
-  <button id="start">🎤 Parla</button>
-  <button id="stop">⏹️ Interrompi</button>
-
-  <p id="status">Pronto per il test.</p>
-
-  <div id="result">Le tue parole appariranno qui.</div>
-
-  <script>
-    const Recognition =
-      window.SpeechRecognition ||
-      window.webkitSpeechRecognition;
-
-    const status = document.getElementById("status");
-    const result = document.getElementById("result");
-
-    let recognition = null;
-
-    document.getElementById("start").onclick = function() {
-      if (!Recognition) {
-        status.textContent =
-          "Riconoscimento vocale non supportato.";
-        return;
-      }
-
-      if (recognition) return;
-
-      window.speechSynthesis.cancel();
-
-      recognition = new Recognition();
-      recognition.lang = "it-IT";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      recognition.onstart = function() {
-        status.textContent = "🎙️ Ti ascolto...";
-      };
-
-      recognition.onresult = function(event) {
-        const words = event.results[0][0].transcript;
-        result.textContent = "Hai detto: " + words;
-
-        const reply = new SpeechSynthesisUtterance(
-          "Ho ricevuto il tuo messaggio. Hai detto: " + words
-        );
-        reply.lang = "it-IT";
-        window.speechSynthesis.speak(reply);
-      };
-
-      recognition.onerror = function(event) {
-        status.textContent = "Errore: " + event.error;
-      };
-
-      recognition.onend = function() {
-        recognition = null;
-        if (status.textContent === "🎙️ Ti ascolto...") {
-          status.textContent = "Ascolto terminato.";
-        }
-      };
-
-      try {
-        recognition.start();
-      } catch (error) {
-        recognition = null;
-        status.textContent = "Errore: " + error.name;
-      }
-    };
-
-    document.getElementById("stop").onclick = function() {
-      if (recognition) recognition.abort();
-      window.speechSynthesis.cancel();
-      status.textContent = "⏹️ Interrotto.";
-    };
-  </script>
-
-</body>
-</html>
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direttore AI · Voce TEST</title>
+<style>body{font:16px system-ui;background:#101827;color:#eef2ff;margin:0}main{max-width:760px;margin:32px auto;padding:20px}section{background:#1e293b;padding:20px;border-radius:16px;margin:14px 0}button,input,textarea{font:inherit;border-radius:9px;padding:12px;border:1px solid #64748b}button{cursor:pointer;background:#2563eb;color:white;margin:4px}button:disabled{opacity:.5;cursor:default}input,textarea{box-sizing:border-box;width:100%;background:#0f172a;color:white}small{color:#cbd5e1}#log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto}h1{margin-bottom:4px}#status{color:#93c5fd}</style></head>
+<body><main><h1>🎙️ Direttore AI</h1><small>UFFICIO DIGITALE AI · TEST VOCE</small>
+<section><button id="login">Accedi con Google</button><button id="logout" disabled>Disconnetti</button><p id="status" role="status">Non collegato</p></section>
+<section><button id="mic" disabled>🎤 Parla</button><button id="stop">⏹ Interrompi</button><label><input id="continuous" type="checkbox" style="width:auto"> Conversazione continua</label><p><small>La voce si riattiva dopo la risposta solo se è selezionata la conversazione continua. Usa Interrompi per fermarla.</small></p><textarea id="message" rows="3" placeholder="Scrivi o detta il messaggio"></textarea><button id="send" disabled>Invia al Direttore</button></section>
+<section><h2>Conversazione</h2><div id="log" aria-live="polite"></div></section>
+</main><script>
+const CLIENT_ID='341029047425-cjt5psnr5pco24hi0jou5fhilffotr2n.apps.googleusercontent.com';
+const DEPLOYMENT_ID='AKfycbwVhDCgGLA-7zA8YOTdUQdzmDtaprLzkOPkLl82yhi8c90AAN7Rtd_SXumNCAdPAd-AcA';
+// Verificare che gli ambiti coincidano con quelli del progetto TEST VOCE.
+const SCOPES=['https://www.googleapis.com/auth/spreadsheets','https://www.googleapis.com/auth/userinfo.email','https://www.googleapis.com/auth/drive','https://www.googleapis.com/auth/calendar.readonly','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/script.scriptapp','https://www.googleapis.com/auth/script.send_mail','https://www.googleapis.com/auth/gmail.compose'].join(' ');
+const $=id=>document.getElementById(id);let token='',client,recognition,listening=false,continuous=false,busy=false,epoch=0;
+function status(s){$('status').textContent=s}function log(w,s){$('log').textContent+=w+': '+s+'\n\n';$('log').scrollTop=$('log').scrollHeight}
+function controls(){const ready=!!token&&!busy;$('mic').disabled=!ready||!recognition;$('send').disabled=!ready;$('logout').disabled=!token;$('login').disabled=!!token}
+function stop(){continuous=false;$('continuous').checked=false;epoch++;if(recognition){try{recognition.abort()}catch(e){}}listening=false;if('speechSynthesis' in window)speechSynthesis.cancel();status(token?'Collegato · interrotto':'Non collegato')}
+$('stop').onclick=stop;$('continuous').onchange=()=>{continuous=$('continuous').checked};
+function init(){client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:r=>{if(r.error||!r.access_token){status('Accesso non riuscito: '+(r.error||'token mancante'));return}token=r.access_token;status('Collegato');controls()},error_callback:e=>status('Accesso annullato o non riuscito')});$('login').disabled=false}
+$('login').onclick=()=>{if(!client){status('Servizio Google non ancora disponibile');return}client.requestAccessToken({prompt:'consent'})};
+$('logout').onclick=()=>{stop();const old=token;token='';if(old)google.accounts.oauth2.revoke(old,()=>{});controls();status('Disconnesso')};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){recognition=new SR();recognition.lang='it-IT';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)s+=e.results[i][0].transcript;$('message').value=s};recognition.onerror=e=>{continuous=false;$('continuous').checked=false;status('Errore microfono: '+e.error)};recognition.onend=()=>{const was=listening;listening=false;if(was&&$('message').value.trim())send();else if(was)status('Nessuna frase riconosciuta')}}
+function listen(){if(!recognition||!token||busy||listening)return;$('message').value='';try{recognition.start();listening=true;status('In ascolto…')}catch(e){status('Microfono non disponibile')}}
+$('mic').onclick=listen;$('send').onclick=()=>send();
+function replyText(v){if(typeof v==='string')return v;if(v&&typeof v==='object'){for(const k of ['message','reply','text','answer'])if(typeof v[k]==='string')return v[k];return JSON.stringify(v,null,2)}return String(v??'')}
+async function send(){const msg=$('message').value.trim();if(!msg||!token||busy)return;busy=true;const turn=epoch;controls();log('Tu',msg);$('message').value='';status('Il Direttore sta rispondendo…');try{const r=await fetch('https://script.googleapis.com/v1/scripts/'+DEPLOYMENT_ID+':run',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({function:'askDirector',parameters:[msg],devMode:false})});const data=await r.json();if(!r.ok||data.error){const err=data.error;throw Error(err?.message||err?.details?.[0]?.errorMessage||'Errore HTTP '+r.status)}if(!data.done||!data.response)throw Error('Risposta API non disponibile');const answer=replyText(data.response.result);log('Direttore AI',answer);status('Risposta ricevuta');if(turn===epoch&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(answer);u.lang='it-IT';u.onend=()=>{if(continuous&&turn===epoch)listen()};u.onerror=()=>{continuous=false;$('continuous').checked=false;status('Sintesi vocale interrotta')};busy=false;controls();speechSynthesis.speak(u);return}}catch(e){log('Errore',e.message);status('Errore: '+e.message);continuous=false;$('continuous').checked=false;if(/401|expired|invalid credentials/i.test(e.message)){token=''}}finally{busy=false;controls()}}
+controls();
+</script><script src="https://accounts.google.com/gsi/client" async defer onload="init()"></script></body></html>
